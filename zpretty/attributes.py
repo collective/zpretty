@@ -135,6 +135,9 @@ class PrettyAttributes:
         line_joiner = "\n" + (" " * (len(name) + 2))
         return line_joiner.join(value_lines)
 
+    def is_tal_multiline(self, name):
+        return name in self._tal_multiline_attributes
+
     def format_tal_multiline(self, value):
         """There are some tal specific attributes that contain ; separated
         statements.
@@ -215,7 +218,7 @@ class PrettyAttributes:
                 value = " ".join(value)
             if name in self._multiline_attributes:
                 value = self.format_multiline(name, value)
-            elif name in self._tal_multiline_attributes:
+            elif self.is_tal_multiline(name):
                 value = self.format_tal_multiline(value)
             if not value and self.can_be_valueless(name):
                 line = name

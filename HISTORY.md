@@ -3,7 +3,9 @@
 ## 5.0.1 (unreleased)
 
 
-- Nothing changed yet.
+- Format `tal:define` and `define` on TAL elements across lines in XML mode.
+  (Fixes #241)
+  @Aheiw
 
 
 ## 5.0.0 (2026-11-27)
