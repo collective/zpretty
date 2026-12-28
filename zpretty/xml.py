@@ -16,9 +16,19 @@ class XMLAttributes(PrettyAttributes):
     _boolean_attributes_are_allowed = False
     _known_boolean_attributes = ()
     _multiline_attributes = ()
-    _tal_multiline_attributes = ()
+    _tal_namespace = "http://xml.zope.org/namespaces/tal"
     _xml_attribute_order = ()
     _tal_attribute_order = ()
+
+    def is_tal_multiline(self, name):
+        """Only reformat TAL definitions, not ordinary XML attributes (#85)."""
+        if name == "define":
+            return self.element is not None and (
+                self.element.context.namespace == self._tal_namespace
+            )
+        return getattr(name, "namespace", None) == self._tal_namespace and (
+            name.name == "define"
+        )
 
     def sort_attributes(self, name):
         """Sort ZCML attributes in a consistent way"""
