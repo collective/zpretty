@@ -1,4 +1,5 @@
 from importlib.resources import files
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from zpretty.prettifier import ZPrettifier
@@ -69,6 +70,38 @@ class TestCli(TestCase):
         self.assertEqual(clirunner.choose_prettifier("a.xslt"), XMLPrettifier)
         # The default one is returned if the extension is not recognized
         self.assertEqual(clirunner.choose_prettifier("a.txt"), ZPrettifier)
+
+    def test_xml_page_template(self):
+        """Keep case-sensitive RSS tags even when the template has a .pt suffix."""
+        text = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            "<!-- Feed -->\n"
+            '<rdf:RDF xmlns:rdf="urn:example:rdf"><rdf:Seq>café</rdf:Seq></rdf:RDF>'
+        )
+        with TemporaryDirectory() as tmpdir:
+            template = Path(tmpdir) / "RSS.pt"
+            template.write_text("\ufeff" + text, encoding="utf8")
+            MockCLIRunner("-i", str(template)).run()
+            self.assertEqual(
+                template.read_text(encoding="utf8"), XMLPrettifier(text=text)()
+            )
+            MockCLIRunner("--check", str(template)).run()
+
+    def test_choose_prettifier_from_content(self):
+        declaration = '<?xml version="1.0"?>'
+        xml = declaration + "<Feed/>"
+        runner = MockCLIRunner()
+        self.assertIs(runner.choose_prettifier("-", xml), XMLPrettifier)
+        self.assertIs(runner.choose_prettifier("a.zcml", xml), ZCMLPrettifier)
+        for html in (
+            "<div>text</div>",
+            '<?xml-stylesheet href="style.css"?><div/>',
+            declaration + "<!DOCTYPE html><html><body/></html>",
+            declaration + '<html xmlns="http://www.w3.org/1999/xhtml"/>',
+            declaration + "<div/><span/>",
+        ):
+            with self.subTest(html=html):
+                self.assertIs(runner.choose_prettifier("a.pt", html), ZPrettifier)
 
     def test_check(self):
         config = MockCLIRunner("--check").config

@@ -117,7 +117,10 @@ out|build|dist|__pypackages__)/`
 ```
 
 Without parameters constraining the file type (e.g. `-x`, `-z`, \...)
-`zpretty` will try to guess the right options for you.
+`zpretty` will try to guess the right options for you. For example, a page
+template like `RSS.pt` is formatted as XML if it starts with an XML
+declaration and contains a well-formed document with a non-HTML root
+element.
 
 Example:
 
