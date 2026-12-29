@@ -14,6 +14,12 @@ import re
 logger = getLogger(__name__)
 
 
+def read_text(filename, encoding):
+    """Read a file or standard input when the filename is '-'."""
+    with fileinput.FileInput([filename], encoding=encoding) as source:
+        return "".join(source)
+
+
 class ZPrettifier:
     """Wraps and renders some text that may contain xml like stuff"""
 
@@ -43,7 +49,7 @@ class ZPrettifier:
         self.encoding = encoding
         self.filename = filename
         if self.filename:
-            text = "".join(fileinput.input([filename]))
+            text = read_text(filename, encoding)
         if not isinstance(text, str):
             text = text.decode(self.encoding)
         self.original_text = text

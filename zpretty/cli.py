@@ -4,6 +4,8 @@ from os.path import splitext
 from pathlib import Path
 from sys import stderr
 from sys import stdout
+from xml.etree import ElementTree
+from zpretty.prettifier import read_text
 from zpretty.prettifier import ZPrettifier
 from zpretty.xml import XMLPrettifier
 from zpretty.zcml import ZCMLPrettifier
@@ -134,7 +136,7 @@ class CLIRunner:
         )
         return parser
 
-    def choose_prettifier(self, path):
+    def choose_prettifier(self, path, text=""):
         """Choose the best prettifier given the config and the input file"""
         config = self.config
         if config.zcml:
@@ -146,6 +148,16 @@ class CLIRunner:
             return XMLPrettifier
         if ext == ".zcml":
             return ZCMLPrettifier
+
+        # A page template can be an XML document such as an RSS feed (#259).
+        # Require a complete document to avoid dropping parts of HTML fragments.
+        if re.match(r"\ufeff?<\?xml\s+version\s*=", text):
+            try:
+                root = ElementTree.fromstring(text)
+            except ElementTree.ParseError:
+                return ZPrettifier
+            if root.tag.rsplit("}", 1)[-1].lower() != "html":
+                return XMLPrettifier
         return ZPrettifier
 
     @property
@@ -211,16 +223,16 @@ class CLIRunner:
         """Prettify each filename passed in the command line"""
         encoding = self.config.encoding
         for path in self.good_paths:
-            # use Pathlib to check if the file exists and it is a file
-            Prettifier = self.choose_prettifier(path)
-            prettifier = Prettifier(path, encoding=encoding)
+            text = read_text(path, encoding)
+            Prettifier = self.choose_prettifier(path, text)
+            prettifier = Prettifier(text=text, encoding=encoding)
             if self.config.check:
                 if not prettifier.check():
                     self.errors.append(f"This file would be rewritten: {path}")
                 continue
             prettified = prettifier()
             if self.config.inplace and not path == "-":
-                with open(path, "w") as f:
+                with open(path, "w", encoding=encoding) as f:
                     f.write(prettified)
                 continue
             stdout.write(prettified)

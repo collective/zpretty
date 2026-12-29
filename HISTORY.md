@@ -3,7 +3,10 @@
 ## 5.0.1 (unreleased)
 
 
-- Nothing changed yet.
+- Detect XML documents in page templates such as `RSS.pt` to preserve
+  case-sensitive element names.
+  (Fixes #259)
+  @kaltistboris
 
 
 ## 5.0.0 (2026-11-27)
